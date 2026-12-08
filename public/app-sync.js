@@ -153,6 +153,9 @@ async function processSyncQueue() {
             const sorted = all.sort((a, b) => a.timestamp - b.timestamp);
             const latest = sorted[sorted.length - 1];
             // 最新の1つだけをサーバーに送る（古いものは破棄）
+            if (typeof window.updateSyncStatus === 'function') {
+                window.updateSyncStatus(true, 'オンライン・アップロード中…');
+            }
             await saveServerState(latest.state);
             await syncDbDelete('queue', latest.id);
             // 残りはすべて破棄（最新のみ保持）
@@ -162,9 +165,15 @@ async function processSyncQueue() {
             }
             break;
         }
+        if (typeof window.updateSyncStatus === 'function') {
+            window.updateSyncStatus(true, 'オンライン・同期済み');
+        }
     } catch (e) {
         console.error('processSyncQueue error:', e);
         // サーバー失敗：キューは残しておく（次回オンライン時にリトライ）
+        if (typeof window.updateSyncStatus === 'function') {
+            window.updateSyncStatus(true, 'アップロード失敗（リトライ中）');
+        }
     } finally {
         pendingSync = false;
     }
@@ -190,6 +199,8 @@ async function checkConflictAndMerge() {
         // 乖離あり：マージエディタで解消させる
         const localText = (localState.chapters?.[localState.currentIdx]?.body || '');
         const serverText = (serverState.chapters?.[serverState.currentIdx]?.body || '');
+
+        showToast('サーバーと内容が違います。マージエディタで解消してください。', 'warning');
 
         // マージエディタを開く（A=サーバー, B=ローカル、結果はローカル側からスタート）
         openMergeEditor(serverText, localText, 'サーバー', 'ローカル', null);
@@ -220,11 +231,17 @@ async function checkConflictAndMerge() {
 /** オンライン復帰時の自動同期 */
 async function onOnline() {
     isOnline = true;
+    if (typeof window.updateSyncStatus === 'function') {
+        window.updateSyncStatus(true, 'オンライン・同期中…');
+    }
     if (pendingSync) return;
     // キューがあるなら処理
     const all = await syncDbGetAll('queue');
     if (all.length) {
         await processSyncQueue();
+    }
+    if (typeof window.updateSyncStatus === 'function') {
+        window.updateSyncStatus(true, 'オンライン・同期済み');
     }
     // コンフリクトチェック
     await checkConflictAndMerge();
@@ -233,11 +250,17 @@ async function onOnline() {
 /** オフライン検出 */
 function onOffline() {
     isOnline = false;
+    if (typeof window.updateSyncStatus === 'function') {
+        window.updateSyncStatus(false, 'オフライン・ローカル保存');
+    }
 }
 
 /** 初期化：ページ読み込み時にオフライン state を復元し、オンラインなら同期 */
 async function initSync() {
     isOnline = navigator.onLine;
+    if (typeof window.updateSyncStatus === 'function') {
+        window.updateSyncStatus(isOnline, isOnline ? 'オンライン・同期済み' : 'オフライン・ローカル保存');
+    }
 
     // オフライン state があれば優先して復元（サーバー未達データを守る）
     const offline = await loadOfflineState();

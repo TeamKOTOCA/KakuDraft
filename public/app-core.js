@@ -277,14 +277,20 @@ function setAIBusy(nextBusy) {
 async function persistNow() {
     let serverOk = false;
     let serverErr = null;
+    const statusEl = document.getElementById('sync-indicator');
+    const textEl = document.getElementById('sync-text');
     try {
         await saveServerState(state);
         serverOk = true;
         // オンライン時：サーバーと同期済みとしてオフラインストアも更新
         try { await persistOffline(state); } catch (e) { console.error('persistOffline error:', e); }
+        if (statusEl) statusEl.style.background = '#2e7d32';
+        if (textEl) textEl.textContent = 'サーバー同期済み';
     } catch (e) {
         serverErr = e;
         console.error('persistNow server error:', e);
+        if (statusEl) statusEl.style.background = '#f9a825';
+        if (textEl) textEl.textContent = 'オフライン保存済み（再接続時に同期）';
     }
 
     // 成功時も失敗時もローカルIndexedDBにバックアップ（データ消失防止）
@@ -381,6 +387,14 @@ function updateAccountArea() {
     if (el) el.innerHTML = html + ` <a href="/admin" style="color:#1a73e8;font-size:12px;margin-left:8px">${user && user.isAdmin ? '管理パネル' : ''}</a>`;
     if (badge) badge.textContent = `${name}${admin}`;
 }
+
+/** 同期ステータス表示を更新 */
+window.updateSyncStatus = function (online, text) {
+    const statusEl = document.getElementById('sync-indicator');
+    const textEl = document.getElementById('sync-text');
+    if (statusEl) statusEl.style.background = online ? '#2e7d32' : '#f9a825';
+    if (textEl) textEl.textContent = text || (online ? 'オンライン・同期済み' : 'オフライン・ローカル保存');
+};
 
 /** ローカルバックアップから復元 (UIから呼ばれる) */
 async function localBackupRestoreNow() {

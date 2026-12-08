@@ -104,16 +104,27 @@
             <div class="menu-tab-panel" id="menu-tab-backup" style="display:none;">
                 <h4>サーバー保存 (SQLite)</h4>
                 <div class="config-item" style="font-size:12px;color:#666;">執筆状態はログイン中のユーザーごとにサーバーへ自動保存されます。</div>
-                <div style="display:flex; gap:5px; margin-bottom:10px;"><button class="sys-btn" onclick="serverSaveNow()"><span class="material-icons" style="font-size:19px;">save</span> 今すぐ保存</button><button class="sys-btn" onclick="serverLoadNow()"><span class="material-icons" style="font-size:19px;">cloud_download</span> サーバーから読込</button></div>
-                <div id="server-sync-status" class="config-item" style="font-size:12px;color:#666;"></div>
+                <div id="server-sync-status" class="config-item" style="font-size:12px;color:#666;display:flex;align-items:center;gap:6px;">
+                    <span id="sync-indicator" style="width:8px;height:8px;border-radius:50%;background:#999;"></span>
+                    <span id="sync-text">同期中…</span>
+                </div>
 
                 <h4>履歴・スナップショット (この話)</h4>
-                <div style="display:flex; gap:5px; margin-bottom:5px;"><button class="sys-btn" onclick="historySaveSnapshot()"><span class="material-icons" style="font-size:19px;">add</span> スナップショット作成</button><button class="sys-btn" onclick="historyUndo()"><span class="material-icons" style="font-size:19px;">undo</span> 元に戻す</button><button class="sys-btn" onclick="historyRedo()"><span class="material-icons" style="font-size:19px;">redo</span> やり直す</button><button class="sys-btn" onclick="openMergeEditor(state.chapters?.[state.currentIdx]?.body || '', '', 'ベース(A)', '相手(B)')"><span class="material-icons" style="font-size:19px;">merge</span> マージエディタ</button></div>
                 <div id="history-list" class="config-list" style="max-height:220px;overflow-y:auto;"></div>
 
                 <h4>ローカルバックアップ (サーバー障害時の保険)</h4>
-                <div style="display:flex; gap:5px; margin-bottom:5px;"><button class="sys-btn" onclick="localBackupRestoreNow()"><span class="material-icons" style="font-size:19px;">restore</span> ローカルバックアップから復元</button><button class="sys-btn" onclick="gcAttachmentsNow()"><span class="material-icons" style="font-size:19px;">delete_sweep</span> 添付ファイルクリーンアップ</button></div>
+                <div class="config-item" style="font-size:12px;color:#666;">編集ごとに自動でブラウザにも保存されます。</div>
                 <div id="local-backup-info" class="config-item" style="font-size:12px;color:#666;"></div>
+
+                <h4>エクスポート / インポート</h4>
+                <button class="sys-btn" onclick="exportFullData()"><span class="material-icons" style="font-size:19px;">download</span> JSON出力</button>
+                <button class="sys-btn" onclick="document.getElementById('import-file').click()"><span class="material-icons" style="font-size:19px;">upload</span> JSON復元</button>
+                <button class="sys-btn" onclick="location.href='help.html'"><span class="material-icons" style="font-size:19px;">help</span> ヘルプ</button>
+                <input type="file" id="import-file" style="display:none" onchange="importFullData(this)">
+
+                <h4>アカウント</h4>
+                <div id="account-area" class="config-item" style="font-size:13px;"></div>
+            </div>
 
                 <h4>エクスポート / インポート</h4>
                 <button class="sys-btn" onclick="exportFullData()"><span class="material-icons" style="font-size:19px;">download</span> JSON出力</button>
