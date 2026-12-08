@@ -222,16 +222,31 @@ app.get('/login', (req, res) => {
     }
 
     res.send(`<!DOCTYPE html>
-<html lang="ja"><head><meta charset="UTF-8"><title>KakuDraft ログイン</title>
-<style>body{font-family:sans-serif;display:flex;flex-direction:column;align-items:center;padding:40px}form{display:flex;flex-direction:column;gap:12px;width:300px}input{padding:10px;border:1px solid #ccc;border-radius:6px}button{padding:10px;background:#1a73e8;color:#fff;border:none;border-radius:6px;cursor:pointer}</style></head>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>KakuDraft ログイン</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}
+body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh}
+.login-card{width:min(90vw,360px);border:1px solid var(--border);padding:24px;box-sizing:border-box}
+.login-card h1{margin:0 0 20px 0;font-size:20px;display:flex;align-items:center;gap:10px}
+.login-card .material-icons{font-size:24px}
+.login-form{display:flex;flex-direction:column;gap:10px}
+.login-form label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.login-form input{padding:8px 10px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12px;border-radius:0}
+.login-form button{min-height:36px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);cursor:pointer;font-size:12px;border-radius:0;padding:0 12px}
+.login-form button:hover{background:#e0e0e0}
+.hint{font-size:11px;color:#666;margin-top:16px;line-height:1.5}
+.hint b{color:var(--text)}
+</style></head>
 <body>
-  <h2>KakuDraft</h2>
-  <form method="post" action="/login/simple">
-    <label>ユーザー名 <input name="username" value="${escapeHtml(ADMIN_USERNAME)}" required></label>
+<div class="login-card">
+  <h1><span class="material-icons">edit</span>KakuDraft</h1>
+  <form class="login-form" method="post" action="/login/simple">
+    <label>ユーザー名<input name="username" value="${escapeHtml(ADMIN_USERNAME)}" required></label>
     <button type="submit">ログイン</button>
   </form>
-  <p style="font-size:12px;color:#666">管理者ユーザー: ${escapeHtml(ADMIN_USERNAME)}（.env の ADMIN_USERNAME で変更可）</p>
-  <p style="font-size:12px;color:#666">OAuth を使うには .env で OAUTH_ENABLED=true と各種設定を記入してください。</p>
+  <p class="hint">管理者ユーザー: <b>${escapeHtml(ADMIN_USERNAME)}</b>（.env の ADMIN_USERNAME で変更可）<br>OAuth を使うには .env で設定してください。</p>
+</div>
 </body></html>`);
 });
 
@@ -248,9 +263,9 @@ app.post('/login/simple', (req, res) => {
 app.get(OAUTH_CALLBACK_PATH, async (req, res) => {
     if (!OAUTH_ENABLED) return res.redirect('/login');
     const { code, state, error } = req.query;
-    if (error) return res.send(`<h3>OAuth エラー</h3><p>${escapeHtml(error)}</p><a href="/login">戻る</a>`);
+    if (error) return res.send(`<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>KakuDraft エラー</title><link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"><style>:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh}.card{width:min(90vw,420px);border:1px solid var(--border);padding:24px;box-sizing:border-box}.card h2{margin:0 0 16px 0;font-size:16px;display:flex;align-items:center;gap:8px}.card .material-icons{font-size:24px;color:#c62828}.err{font-size:12px;color:#666;margin-bottom:16px;word-break:break-all}</style></head><body><div class="card"><h2><span class="material-icons">error</span>OAuth エラー</h2><div class="err">${escapeHtml(error)}</div><button onclick="location.href='/login'">ログイン画面へ戻る</button></div></body></html>`);
     if (!code || !state || state !== req.session.oauthState) {
-        return res.status(400).send('<h3>不正なリクエストです</h3><a href="/login">戻る</a>');
+        return res.status(400).send(`<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>KakuDraft エラー</title><link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"><style>:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh}.card{width:min(90vw,420px);border:1px solid var(--border);padding:24px;box-sizing:border-box}.card h2{margin:0 0 16px 0;font-size:16px;display:flex;align-items:center;gap:8px}.card .material-icons{font-size:24px;color:#c62828}.err{font-size:12px;color:#666;margin-bottom:16px;word-break:break-all}</style></head><body><div class="card"><h2><span class="material-icons">error</span>不正なリクエストです</h2><div class="err">認可コードまたは state が不正です。</div><button onclick="location.href='/login'">ログイン画面へ戻る</button></div></body></html>`);
     }
 
     try {
@@ -290,7 +305,7 @@ app.get(OAUTH_CALLBACK_PATH, async (req, res) => {
         res.redirect('/');
     } catch (err) {
         console.error('OAuth callback error:', err);
-        res.status(500).send(`<h3>ログインに失敗しました</h3><p>${escapeHtml(err.message)}</p><a href="/login">戻る</a>`);
+        res.status(500).send(`<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>KakuDraft エラー</title><link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"><style>:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh}.card{width:min(90vw,420px);border:1px solid var(--border);padding:24px;box-sizing:border-box}.card h2{margin:0 0 16px 0;font-size:16px;display:flex;align-items:center;gap:8px}.card .material-icons{font-size:24px;color:#c62828}.err{font-size:12px;color:#666;margin-bottom:16px;word-break:break-all}</style></head><body><div class="card"><h2><span class="material-icons">error</span>ログインに失敗しました</h2><div class="err">${escapeHtml(err.message)}</div><button onclick="location.href='/login'">ログイン画面へ戻る</button></div></body></html>`);
     }
 });
 
@@ -399,7 +414,7 @@ app.get('/api/admin/stats', requireAdmin, (req, res) => {
 /* ============================ 管理パネル (HTML) ============================ */
 app.get('/admin', requireAuth, (req, res) => {
     const u = currentUser(req);
-    if (!isAdmin(u.username)) return res.status(403).send('<h3>管理者のみアクセスできます</h3><a href="/">戻る</a>');
+    if (!isAdmin(u.username)) return res.status(403).send(`<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>KakuDraft 権限エラー</title><link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"><style>:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh}.card{width:min(90vw,420px);border:1px solid var(--border);padding:24px;box-sizing:border-box}.card h2{margin:0 0 16px 0;font-size:16px;display:flex;align-items:center;gap:8px}.card .material-icons{font-size:24px;color:#c62828}.err{font-size:12px;color:#666;margin-bottom:16px}</style></head><body><div class="card"><h2><span class="material-icons">lock</span>管理者のみアクセスできます</h2><div class="err">管理者ユーザー: ${escapeHtml(ADMIN_USERNAME)}</div><button onclick="location.href='/'">本体へ戻る</button></div></body></html>`);
     res.sendFile(path.join(__dirname, 'views', 'admin.html'));
 });
 
