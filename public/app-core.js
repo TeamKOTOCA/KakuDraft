@@ -182,6 +182,11 @@ function normalizeStateShape(raw) {
     next.aiFreeOnly = !!next.aiFreeOnly;
     next.aiUsage = (next.aiUsage && typeof next.aiUsage === 'object') ? next.aiUsage : {};
     next.assetsIndex = (next.assetsIndex && Array.isArray(next.assetsIndex.items)) ? next.assetsIndex : {items:[]};
+    next.sync = (next.sync && typeof next.sync === 'object') ? next.sync : {};
+    next.sync.lastSyncedAt = next.sync.lastSyncedAt || 0;
+    next.sync.localVersion = next.sync.localVersion || 0;
+    next.sync.serverVersion = next.sync.serverVersion || 0;
+    next.sync.pendingUpload = !!next.sync.pendingUpload;
 
     next.currentIdx = Math.min(Math.max(Number.isInteger(next.currentIdx) ? next.currentIdx : 0, 0), next.chapters.length - 1);
     next.currentGlobalMemoIdx = Math.min(Math.max(Number.isInteger(next.currentGlobalMemoIdx) ? next.currentGlobalMemoIdx : 0, 0), next.globalMemos.length - 1);
@@ -275,6 +280,8 @@ async function persistNow() {
     try {
         await saveServerState(state);
         serverOk = true;
+        // オンライン時：サーバーと同期済みとしてオフラインストアも更新
+        try { await persistOffline(state); } catch (e) { console.error('persistOffline error:', e); }
     } catch (e) {
         serverErr = e;
         console.error('persistNow server error:', e);
@@ -289,7 +296,8 @@ async function persistNow() {
     }
 
     if (!serverOk) {
-        // サーバー保存失敗時はトーストで通知（ローカル保存済み）
+        // オフライン時：オフラインストアに保存し、オンライン復帰時にキューからアップロード
+        try { await persistOffline(state); } catch (e) { console.error('persistOffline error:', e); }
         showToast('サーバー保存に失敗しました。ブラウザにローカル保存しました。再接続時にサーバーと同期されます。', 'error');
         throw serverErr || new Error('server save failed');
     }

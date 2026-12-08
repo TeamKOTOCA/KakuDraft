@@ -285,6 +285,7 @@ async function initializeApp() {
         await loadPersistedState();
         await loadPersistedAIChat();
         historyInit();
+        await initSync();
 
         // テーマ・フォント
         document.body.setAttribute('data-theme', state.theme);
