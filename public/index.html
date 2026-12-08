@@ -76,6 +76,7 @@
                 <div class="config-input-group"><input type="text" id="ins-label" placeholder="表示"><input type="text" id="ins-value" placeholder="内容"><button onclick="addListItem('insert')" style="border:1px solid var(--border); padding:0 10px;">+</button></div>
                 <h4>表示設定</h4>
                 <div style="display:flex; gap:5px;"><button class="sys-btn" onclick="toggleTheme()" style="flex:1;"><span class="material-icons">contrast</span></button><button class="sys-btn" onclick="changeFontSize(-1)" style="flex:1;">A-</button><button class="sys-btn" onclick="changeFontSize(1)" style="flex:1;">A+</button></div><label class="config-item" style="cursor:pointer;"><input type="checkbox" id="wakelock-toggle" onchange="toggleWakeLock(this.checked)"><span>画面消灯を防止</span></label>
+                <div class="config-input-group" style="margin-top:8px;"><input type="text" id="device-name" placeholder="端末名 (例: iPhone)"></div>
 
 <label id="font-online-label" style="font-size:11px; font-weight:bold;">フォント（オンライン時のみ）</label>
                 <select id="font-family" class="sys-btn" onchange="changeFontFamily(this.value)"><option value="'Sawarabi Mincho', serif">Sawarabi Mincho</option><option value="'Noto Serif JP', serif">Noto Serif JP</option><option value="'Noto Sans JP', sans-serif">Noto Sans JP</option><option value="'M PLUS 1p', sans-serif">M PLUS 1p</option><option value="'Haptic', serif">Haptic</option><option value="'Kaisei Opti', serif">Kaisei Opti</option><option value="'Kokoro', serif">Kokoro</option><option value="'Shippori Mincho', serif">Shippori Mincho</option><option value="'Zen Maru Gothic', sans-serif">Zen Maru Gothic</option></select>
@@ -101,23 +102,27 @@
             </div>
 
             <div class="menu-tab-panel" id="menu-tab-backup" style="display:none;">
-                <h4>GitHub 同期</h4>
-                <div class="config-input-group"><input type="password" id="gh-token" placeholder="Fine-grained PAT"></div>
-                <div class="config-input-group"><input type="text" id="gh-repo" placeholder="リポジトリ名 or owner/repo"></div>
-                <div class="config-input-group"><input type="text" id="device-name" placeholder="端末名 (例: iPhone)"></div>
-                <div style="display:flex; gap:5px; margin-bottom:10px;"><button class="sys-btn" onclick="githubSync('up')"><span class="material-icons" style="font-size:19px;">cloud_upload</span> UP</button><button class="sys-btn" onclick="githubSync('down')"><span class="material-icons" style="font-size:19px;">cloud_download</span> DOWN</button></div>
-                <h4>USSP 同期</h4>
-                <div class="config-input-group"><input type="text" id="ussp-base-url" placeholder="USSP Base URL (例: https://storage.example.com)"></div>
-                <div class="config-item" style="font-size:12px;">Server URL 以外（Client ID / Redirect URI / Namespace / Prefix）は KakuDraft が自動設定します。</div>
-                <div style="display:flex; gap:5px; margin-bottom:10px;"><button class="sys-btn" onclick="usspLogin()"><span class="material-icons" style="font-size:19px;">login</span> USSPログイン</button><button class="sys-btn" onclick="usspSync('up')"><span class="material-icons" style="font-size:19px;">cloud_upload</span> USSP UP</button><button class="sys-btn" onclick="usspSync('down')"><span class="material-icons" style="font-size:19px;">cloud_download</span> USSP DOWN</button></div>
-                <h4>エクスポート</h4>
+                <h4>サーバー保存 (SQLite)</h4>
+                <div class="config-item" style="font-size:12px;color:#666;">執筆状態はログイン中のユーザーごとにサーバーへ自動保存されます。</div>
+                <div style="display:flex; gap:5px; margin-bottom:10px;"><button class="sys-btn" onclick="serverSaveNow()"><span class="material-icons" style="font-size:19px;">save</span> 今すぐ保存</button><button class="sys-btn" onclick="serverLoadNow()"><span class="material-icons" style="font-size:19px;">cloud_download</span> サーバーから読込</button></div>
+                <div id="server-sync-status" class="config-item" style="font-size:12px;color:#666;"></div>
+
+                <h4>履歴・スナップショット (この話)</h4>
+                <div style="display:flex; gap:5px; margin-bottom:5px;"><button class="sys-btn" onclick="historySaveSnapshot()"><span class="material-icons" style="font-size:19px;">add</span> スナップショット作成</button><button class="sys-btn" onclick="historyUndo()"><span class="material-icons" style="font-size:19px;">undo</span> 元に戻す</button><button class="sys-btn" onclick="historyRedo()"><span class="material-icons" style="font-size:19px;">redo</span> やり直す</button><button class="sys-btn" onclick="openMergeEditor(state.chapters?.[state.currentIdx]?.body || '', '', 'ベース(A)', '相手(B)')"><span class="material-icons" style="font-size:19px;">merge</span> マージエディタ</button></div>
+                <div id="history-list" class="config-list" style="max-height:220px;overflow-y:auto;"></div>
+
+                <h4>ローカルバックアップ (サーバー障害時の保険)</h4>
+                <div style="display:flex; gap:5px; margin-bottom:5px;"><button class="sys-btn" onclick="localBackupRestoreNow()"><span class="material-icons" style="font-size:19px;">restore</span> ローカルバックアップから復元</button><button class="sys-btn" onclick="gcAttachmentsNow()"><span class="material-icons" style="font-size:19px;">delete_sweep</span> 添付ファイルクリーンアップ</button></div>
+                <div id="local-backup-info" class="config-item" style="font-size:12px;color:#666;"></div>
+
+                <h4>エクスポート / インポート</h4>
                 <button class="sys-btn" onclick="exportFullData()"><span class="material-icons" style="font-size:19px;">download</span> JSON出力</button>
                 <button class="sys-btn" onclick="document.getElementById('import-file').click()"><span class="material-icons" style="font-size:19px;">upload</span> JSON復元</button>
                 <button class="sys-btn" onclick="location.href='help.html'"><span class="material-icons" style="font-size:19px;">help</span> ヘルプ</button>
                 <input type="file" id="import-file" style="display:none" onchange="importFullData(this)">
-                <h4>GitHub スナップショット</h4>
-                <button class="sys-btn" onclick="fetchGithubSnapshots()"><span class="material-icons" style="font-size:19px;">cloud_sync</span> スナップショット一覧取得</button>
-                <div id="gh-snapshot-list" class="config-list gh-snapshot-list"></div>
+
+                <h4>アカウント</h4>
+                <div id="account-area" class="config-item" style="font-size:13px;"></div>
             </div>
 
             <div class="menu-tab-panel" id="menu-tab-analytics" style="display:none;">
@@ -165,7 +170,7 @@
   <div class="search-actions compact-actions"><button class="sys-btn icon-only-btn" title="次を検索" onclick="findNext()"><span class="material-icons">south</span></button><button class="sys-btn icon-only-btn" title="置換" onclick="replaceCurrent()"><span class="material-icons">find_replace</span></button><button class="sys-btn icon-only-btn" title="すべて置換" onclick="replaceAllMatches()"><span class="material-icons">done_all</span></button><button class="sys-btn icon-only-btn" title="件数更新" onclick="collectSearchResults()"><span class="material-icons">refresh</span></button></div>
   <div class="search-options"><label><input id="search-regex" type="checkbox"> 正規</label><label><input id="search-all-chapters" type="checkbox"> 全話</label></div>
 </div>
-<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><button onclick="showPreview()"><span class="material-icons">visibility</span></button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
+<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><span id="account-badge" style="padding:0 8px;font-size:12px;color:#666;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;height:28px;display:flex;align-items:center;gap:6px;"></span><button onclick="logout()" style="background:var(--input-bg);color:var(--text);"><span class="material-icons">logout</span> ログアウト</button><button onclick="showPreview()"><span class="material-icons">visibility</span></button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
 
 <div id="tag-editor-modal" class="modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;" onclick="if(event.target === this) closeTagEditor();">
     <div class="modal-content" style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:20px; max-width:400px; max-height:80vh; overflow:auto; box-shadow:0 4px 20px rgba(0,0,0,0.3);">
@@ -181,13 +186,59 @@
     </div>
 </div>
 
+<!-- Merge Editor Modal (コンフリクト/差分マージ) -->
+<div id="merge-editor-modal" class="modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:20000; align-items:center; justify-content:center;">
+    <div style="width:98vw; max-width:1400px; height:90vh; max-height:90vh; background:var(--bg); border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 8px 40px rgba(0,0,0,0.4);">
+        <div style="padding:16px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--panel);">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-weight:bold; font-size:15px;">差分マージエディタ</span>
+                <span id="merge-mode-badge" style="font-size:11px; padding:2px 8px; background:var(--input-bg); border:1px solid var(--border); border-radius:10px; color:var(--text-secondary);">モード: 手動</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button onclick="mergeApplyLeft()" class="sys-btn" style="background:var(--success,#2e7d32);color:#fff;"><span class="material-icons" style="font-size:18px;">arrow_right_alt</span> 左を採用</button>
+                <button onclick="mergeApplyRight()" class="sys-btn" style="background:#1a73e8;color:#fff;"><span class="material-icons" style="font-size:18px;">arrow_left_alt</span> 右を採用</button>
+                <button onclick="mergeApplyBoth()" class="sys-btn" style="background:#f9a825;color:#000;"><span class="material-icons" style="font-size:18px;">merge</span> 両方採用</button>
+                <button onclick="closeMergeEditor()" style="background:transparent;border:none;cursor:pointer;color:var(--text);font-size:24px;">✕</button>
+            </div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column;">
+            <div style="display:flex; flex:1; min-height:0;">
+                <!-- 左（ベース/自分の変更） -->
+                <div style="flex:1; display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--border);">
+                    <div style="padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; font-weight:bold; color:var(--text-secondary); background:rgba(0,0,0,0.02);">ベース / 自分の変更 (A)</div>
+                    <textarea id="merge-text-a" class="field" style="flex:1; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; line-height:1.6; resize:none; padding:12px;" spellcheck="false"></textarea>
+                </div>
+                <!-- 右（相手の変更） -->
+                <div style="flex:1; display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--border);">
+                    <div style="padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; font-weight:bold; color:var(--text-secondary); background:rgba(0,0,0,0.02);">相手の変更 (B)</div>
+                    <textarea id="merge-text-b" class="field" style="flex:1; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; line-height:1.6; resize:none; padding:12px;" spellcheck="false"></textarea>
+                </div>
+                <!-- 結果（マージ出力） -->
+                <div style="flex:1.5; display:flex; flex-direction:column; min-height:0;">
+                    <div style="padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; font-weight:bold; color:var(--text-secondary); background:rgba(0,0,0,0.02);">マージ結果 (C) - 編集可</div>
+                    <textarea id="merge-text-c" class="field" style="flex:1; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; line-height:1.6; resize:none; padding:12px;" spellcheck="false"></textarea>
+                </div>
+            </div>
+            <div style="padding:12px 24px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--panel);">
+                <div id="merge-status" style="font-size:12px; color:var(--text-secondary);">差分行数: 0</div>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="mergeResetResult()" class="sys-btn" style="font-size:12px;">リセット</button>
+                    <button onclick="mergeSaveResult()" class="sys-btn" style="background:var(--primary,#1a73e8);color:#fff;">マージ結果を保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modular app loading: order matters -->
-<script src="https://unpkg.com/ussp-sdk"></script>
+<script src="./app-auth.js" defer></script>
 <script src="./app-core.js" defer></script>
 <script src="./app-storage.js" defer></script>
 <script src="./app-github.js" defer></script>
 <script src="./app-editor.js" defer></script>
 <script src="./app-ai.js" defer></script>
+<script src="./app-history.js" defer></script>
+<script src="./app-merge.js" defer></script>
 <script src="./app-ui.js" defer></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 /* ===================================================================
  *  KakuDraft - app-ui.js
- *  Main UI, favorites, download, export, initialization
+ *  メインUI、お気に入り、ダウンロード、エクスポート、初期化
+ *  (GitHub/USSP連携を廃止。認証は app-auth.js、保存は /api/state)
  * =================================================================== */
 
 // === UI Menu Tab ===
@@ -26,15 +27,12 @@ function renderFavorites() {
     const orderList = document.getElementById('favorite-order-list');
     const selector = document.getElementById('favorite-selector');
     const actions = {
-        'sync-up': { label: 'UP', icon: 'cloud_upload', run: "githubSync('up')" },
-        'sync-down': { label: 'DOWN', icon: 'cloud_download', run: "githubSync('down')" },
+        'save': { label: 'サーバー保存', icon: 'save', run: 'serverSaveNow()' },
+        'load': { label: 'サーバー読込', icon: 'cloud_download', run: 'serverLoadNow()' },
         'take-snapshot': { label: 'スナップショット', icon: 'save', run: 'takeBodySnapshot()' },
         'toggle-theme': { label: 'テーマ切替', icon: 'dark_mode', run: 'toggleTheme()' },
-        'fetch-snapshots': { label: 'スナップショット一覧', icon: 'history', run: 'fetchGithubSnapshots()' },
         'install-pwa': { label: 'PWAをインストール', icon: 'download_for_offline', run: 'promptPWAInstall()' },
         'apply-pwa-update': { label: 'PWA更新適用', icon: 'system_update_alt', run: 'applyPWAUpdate()' },
-        'ussp-sync-up': { label: 'USSP UP', icon: 'cloud_upload', run: "usspSync('up')" },
-        'ussp-sync-down': { label: 'USSP DOWN', icon: 'cloud_download', run: "usspSync('down')" },
     };
     box.innerHTML = (state.favoriteActionKeys || []).map((key, i) => {
         const action = actions[key];
@@ -111,28 +109,9 @@ async function toggleWakeLock(on) {
 }
 
 // === Main refreshUI ===
-async function hydrateSecretInputsFromState() {
-    const ghTokenInput = document.getElementById('gh-token');
-    if (ghTokenInput && !ghTokenInput.value && state.ghTokenEnc) {
-        ghTokenInput.value = await decryptPatToken(state.ghTokenEnc, state.deviceName);
-    }
-
-    const providers = ['openrouter', 'groq', 'google'];
-    for (const provider of providers) {
-        const input = document.getElementById(getAIKeyInputId(provider));
-        if (!input || input.value || !state.aiKeysEnc?.[provider]) continue;
-        input.value = await decryptPatToken(state.aiKeysEnc[provider], state.deviceName);
-    }
-}
-
 function refreshUI() {
-    const ghRepoInput = document.getElementById('gh-repo');
-    if (ghRepoInput && ghRepoInput.value !== (state.ghRepo || '')) ghRepoInput.value = state.ghRepo || '';
     const deviceNameInput = document.getElementById('device-name');
     if (deviceNameInput && deviceNameInput.value !== (state.deviceName || '')) deviceNameInput.value = state.deviceName || '';
-    const usspBaseUrlInput = document.getElementById('ussp-base-url');
-    if (usspBaseUrlInput && usspBaseUrlInput.value !== (state.usspBaseUrl || '')) usspBaseUrlInput.value = state.usspBaseUrl || '';
-
     const fontSel = document.getElementById('font-family');
     if (fontSel && state.fontFamily) fontSel.value = state.fontFamily;
     const aiProviderSel = document.getElementById('ai-provider');
@@ -160,6 +139,7 @@ function refreshUI() {
     const feb = document.getElementById('favorite-edit-block'); if (feb) feb.style.display = state.favoriteEditMode ? 'block' : 'none';
     applyMenuTab(state.menuTab || 'favorites');
     updateStats();
+    updateAccountArea();
 }
 
 // === Download ===
@@ -291,66 +271,46 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-
-function handleUSSPAuthResultFromQuery() {
-    const params = new URLSearchParams(window.location.search);
-    const result = params.get('usspAuth');
-    if (!result) return;
-    if (result === 'ok') showToast('USSP 認証に成功しました', 'success');
-    if (result === 'error') showToast('USSP 認証に失敗しました。再ログインしてください', 'error');
-    params.delete('usspAuth');
-    const next = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash || ''}`;
-    history.replaceState({}, '', next);
-}
-
 // === Initialization ===
 async function initializeApp() {
     try {
-        // Load persisted state
-        handleUSSPAuthResultFromQuery();
+        // 認証状態を確認（未ログインなら /login へ。サーバー側でもリダイレクトされる）
+        const loggedIn = await loadSession();
+        if (!loggedIn) {
+            location.href = '/login';
+            return;
+        }
+
+        // サーバーから状態を読み込む
         await loadPersistedState();
         await loadPersistedAIChat();
-        
-        // Set up theme and fonts
+        historyInit();
+
+        // テーマ・フォント
         document.body.setAttribute('data-theme', state.theme);
         document.documentElement.style.setProperty('--writing-font', state.fontFamily);
         document.documentElement.style.setProperty('--editor-size', state.fontSize + 'px');
         updateOnlineFontUI();
-        
-        // Set up device name
+
+        // 端末名（初回のみ）
         if (!state.deviceName) {
-            state.deviceName = prompt('デバイス名（初回のみ、同期用）:', 'my-device') || 'device-1';
+            state.deviceName = prompt('端末名（初回のみ）:') || 'device-1';
             save();
         }
-        
-        // Set up auto-save
+
         setupAutoSave();
 
-        
-        // Check for remote diff on startup
-        const tokenPlain = document.getElementById('gh-token')?.value?.trim();
-        if (tokenPlain && state.ghRepo) {
-            try {
-                await checkRemoteDiffOnStartup(tokenPlain);
-            } catch { }
-        }
-        
-        // Load current chapter
-        await hydrateSecretInputsFromState();
+        // 現在の話を読込
         refreshUI();
         loadChapter(state.currentIdx);
-        
-        // Set up AI
+
+        // AI
         onAIProviderChange();
 
-        const ghRepoInput = document.getElementById('gh-repo');
-        if (ghRepoInput) ghRepoInput.addEventListener('input', () => { state.ghRepo = ghRepoInput.value.trim(); queuePersist(); });
+        // 入力イベント
         const deviceNameInput = document.getElementById('device-name');
         if (deviceNameInput) deviceNameInput.addEventListener('input', () => { state.deviceName = deviceNameInput.value.trim(); queuePersist(); });
-        const usspBaseUrlInput = document.getElementById('ussp-base-url');
-        if (usspBaseUrlInput) usspBaseUrlInput.addEventListener('input', () => { state.usspBaseUrl = usspBaseUrlInput.value.trim(); queuePersist(); });
-        
-        // Render
+
         renderMemos();
         updateStats();
     } catch (e) {

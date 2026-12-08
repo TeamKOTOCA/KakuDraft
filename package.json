@@ -1,0 +1,19 @@
+{
+  "name": "kakudraft",
+  "version": "2.0.0",
+  "description": "KakuDraft - Self-hosted writing editor with OAuth and SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.0",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "sql.js": "^1.10.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

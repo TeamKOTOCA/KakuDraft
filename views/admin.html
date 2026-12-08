@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KakuDraft 管理パネル</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  *{box-sizing:border-box} body{font-family:sans-serif;margin:0;background:#f5f5f7;color:#222}
+  a{color:#1a73e8;text-decoration:none}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:#fff;border-bottom:1px solid #e5e5e5}
+  .topbar h1{font-size:18px;margin:0;display:flex;align-items:center;gap:10px}
+  .topbar .user{font-size:13px;color:#555}
+  .container{max-width:1100px;margin:24px auto;padding:0 20px}
+  .stats{display:flex;gap:16px;margin-bottom:24px}
+  .stat{background:#fff;padding:16px 20px;border-radius:10px;border:1px solid #e5e5e5;flex:1}
+  .stat .v{font-size:28px;font-weight:bold;color:#1a73e8}
+  .stat .l{font-size:13px;color:#666;margin-top:4px}
+  .card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden}
+  .card-header{padding:16px 20px;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;justify-content:space-between}
+  .card-header h2{margin:0;font-size:17px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:12px 20px;text-align:left;border-bottom:1px solid #f0f0f0}
+  th{font-size:12px;color:#666;background:#fafafa}
+  tr:hover{background:#f9f9f9}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;background:#eef;color:#1a3f7f}
+  .badge.admin{background:#ffe082;color:#7a4a00}
+  .btn{padding:6px 12px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
+  .btn:hover{background:#f0f0f0}
+  .btn-danger{background:#d32f2f;color:#fff;border-color:#d32f2f}
+  .btn-danger:hover{background:#b71c1c}
+  .btn-primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+  .btn-primary:hover{background:#155cb5}
+  .empty{color:#888;padding:20px;text-align:center}
+  .mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;color:#444}
+  .refresh{margin-left:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1><span class="material-icons" style="font-size:24px">manage_accounts</span>KakuDraft 管理パネル</h1>
+  <div class="user" id="currentUser">読み込み中… <a href="/api/auth/logout" style="margin-left:10px">ログアウト</a></div>
+</div>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat"><div class="v" id="statUsers">-</div><div class="l">ユーザー数</div></div>
+    <div class="stat"><div class="v" id="statChapters">-</div><div class="l">合計話数</div></div>
+    <div class="stat"><div class="v" id="statChars">-</div><div class="l">合計文字数</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>ユーザー一覧</h2>
+      <button class="btn refresh" onclick="load()"><span class="material-icons" style="font-size:18px;vertical-align:middle">refresh</span> 更新</button>
+    </div>
+    <div style="overflow:auto">
+      <table id="usersTable">
+        <thead><tr><th>ユーザー名</th><th>プロバイダ</th><th>話数</th><th>文字数</th><th>最終更新</th><th>操作</th></tr></thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-header"><h2>ユーザー状態の詳細</h2></div>
+    <div style="padding:20px">
+      <label>ユーザーID: <input type="number" id="targetUserId" placeholder="ID を入力" style="padding:6px;margin-left:8px"></label>
+      <button class="btn btn-primary" onclick="loadState()">状態を取得</button>
+      <button class="btn" onclick="saveState()" style="margin-left:8px">保存</button>
+      <div id="stateBox" style="margin-top:12px;display:none"></div>
+      <textarea id="stateEdit" style="width:100%;height:320px;font-family:ui-monospace,monospace;font-size:12px;margin-top:12px;display:none"></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+async function api(p, opts={}){
+  const h={Accept:'application/json'};
+  if(opts.body) h['Content-Type']='application/json';
+  const r=await fetch(p,{headers:h,...opts});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function load(){
+  document.getElementById('usersBody').innerHTML='<tr><td colspan="6">読み込み中…</td></tr>';
+  const {user,users,total,totalChapters,totalChars}=await (async()=>{
+    const [me, stats, list] = await Promise.all([api('/api/me'),api('/api/admin/stats'),api('/api/admin/users')]);
+    return {user:me.user,total:stats.totalUsers,totalChapters:stats.totalChapters,totalChars:stats.totalChars,users:list.users};
+  })();
+  document.getElementById('currentUser').textContent = user.username + (user.isAdmin?' (管理者)':'') + '  ';
+  document.getElementById('statUsers').textContent = total;
+  document.getElementById('statChapters').textContent = totalChapters;
+  document.getElementById('statChars').textContent = totalChars;
+  const b=document.getElementById('usersBody'); b.innerHTML='';
+  if(!users.length){b.innerHTML='<tr><td colspan="6" class="empty">ユーザーがいません</td></tr>';return}
+  for(const u of users){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="mono">${u.username}</span>${u.isAdmin?' <span class="badge admin">admin</span>':''}</td>
+      <td>${u.provider||'-'} ${u.provider_id?`<span class="mono">(${u.provider_id})</span>`:''}</td>
+      <td class="mono">${u.chapters}</td>
+      <td class="mono">${u.chars}</td>
+      <td class="mono">${u.updatedAt||'-'}</td>
+      <td>
+        <button class="btn btn-danger" onclick="delUser(${u.id},'${escapeHtml(u.username)}')">削除</button>
+      </td>`;
+    b.appendChild(tr);
+  }
+}
+async function delUser(id,name){
+  if(!confirm(`ユーザー「${name}」を削除しますか？`))return;
+  await api(`/api/admin/users/${id}`,{method:'DELETE'});
+  load();
+}
+async function loadState(){
+  const id=document.getElementById('targetUserId').value;
+  if(!id)return alert('IDを入力してください');
+  try{
+    const {user,state}=await api(`/api/admin/users/${id}/state`);
+    document.getElementById('stateBox').style.display='block';
+    document.getElementById('stateEdit').style.display='block';
+    document.getElementById('stateEdit').textContent = JSON.stringify(state??null,null,2);
+    document.getElementById('stateBox').innerHTML='<strong>ユーザー:</strong> '+user.username+' ('+user.id+')';
+  }catch(e){alert('取得失敗: '+e.message);}
+}
+async function saveState(){
+  const id=document.getElementById('targetUserId').value;
+  const ta=document.getElementById('stateEdit');
+  if(!id||!ta.value)return alert('IDと状態JSONを入力してください');
+  try{
+    JSON.parse(ta.value);
+  }catch(e){return alert('JSONが不正です: '+e.message);}
+  await api(`/api/admin/users/${id}/state`,{method:'PUT',body:JSON.stringify({state:JSON.parse(ta.value)})});
+  alert('保存しました');
+}
+function escapeHtml(t){return(String(t||'')).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+load();
+</script>
+</body>
+</html>

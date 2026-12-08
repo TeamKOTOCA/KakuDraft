@@ -1,6 +1,7 @@
 /* ===================================================================
  *  KakuDraft - app-core.js
- *  Global state, constants, DOM refs, crypto, state management
+ *  グローバル状態、DOM参照、ユーティリティ、サーバー保存
+ *  (GitHub連携を廃止。状態は /api/state で SQLite に保存)
  * =================================================================== */
 
 // === DOM References & Constants ===
@@ -9,22 +10,7 @@ const memoArea = document.getElementById('memo-area');
 const hl = document.getElementById('line-highlight');
 const toastEl = document.getElementById('toast');
 
-const DB_NAME = 'kakudraft-db';
-const DB_VERSION = 2;
-const STATE_KEY = 'app-state';
-const LEGACY_STORAGE_KEY = 'kaku_v_pro_sync';
 const AI_CHAT_KEY = 'ai-chat';
-
-const CLOUD_PATHS = {
-    settings: '設定/settings.json',
-    keys: 'キー類/keys.json',
-    stories: '話/chapter_index.json',
-    memos: 'メモ/memos.json',
-    aiChat: '話/ai_chat.json',
-    metadata: '設定/sync_metadata.json',
-    assetsIndex: '設定/assets_index.json'
-};
-const LEGACY_CLOUD_PATHS = { data: 'kakudraft_data.json', aiChat: 'kakudraft_ai_chat.json' };
 
 // === Global State ===
 let state = {
@@ -36,10 +22,9 @@ let state = {
     replaceRules: [{from: "!!", to: "！！"}],
     insertButtons: [{label: "ルビ", value: "|《》"}, {label: "強調", value: "《》"}, {label: "「", value: "「"}],
     fontSize: 18, theme: "light",
-    ghTokenEnc: "", ghTokenLegacy: "", ghRepo: "", deviceName: "",
-    usspBaseUrl: '',
+    deviceName: "",
     menuTab: 'favorites',
-    favoriteActionKeys: ['sync-up','take-snapshot','toggle-theme'],
+    favoriteActionKeys: ['save','take-snapshot','toggle-theme'],
     fontFamily: "'Sawarabi Mincho', serif",
     writingSessions: [],
     folders: [{id:'root',name:'既定タグ'}],
@@ -47,8 +32,8 @@ let state = {
     folderMemos: {root:{memos:[{name:'タグメモ',content:'',attachments:[]}], currentMemoIdx:0}},
     favoriteEditMode: false,
     keepScreenOn: false,
-    aiProvider: 'openrouter', aiKeyEnc: '', aiKeysEnc: {}, aiModel: '', aiTab: 'chat', aiFreeOnly: false, aiUsage: {},
-    syncMeta: {}, assetsIndex: {items:[]}
+    aiProvider: 'openrouter', aiKeys: {}, aiModel: '', aiTab: 'chat', aiFreeOnly: false, aiUsage: {},
+    assetsIndex: {items:[]}
 };
 
 let aiChatState = [];
@@ -59,19 +44,19 @@ let wakeLockHandle = null;
 let deferredInstallPrompt = null;
 
 // Timers
-let syncTimer, toastTimer, persistTimer;
+let toastTimer, persistTimer;
 
 // === Google Fonts Config (only cache used fonts) ===
 const GOOGLE_FONTS_MAP = {
     "'Noto Serif JP', serif": { url: 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap', name: 'Noto Serif JP' },
     "'Noto Sans JP', sans-serif": { url: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap', name: 'Noto Sans JP' },
-    "'M PLUS 1p', sans-serif": { url: 'https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700&display=swap', name: 'M PLUS 1p' },
+    "'M PLUS 1p', sans-serif": { url: 'https://fonts.googleapis.com/css2?family=M PLUS 1p:wght@400;700&display=swap', name: 'M PLUS 1p' },
     "'Sawarabi Mincho', serif": { url: 'https://fonts.googleapis.com/css2?family=Sawarabi+Mincho&display=swap', name: 'Sawarabi Mincho' },
     "'Haptic', serif": { url: 'https://fonts.googleapis.com/css2?family=Haptic:wght@400;700&display=swap', name: 'Haptic' },
-    "'Kaisei Opti', serif": { url: 'https://fonts.googleapis.com/css2?family=Kaisei+Opti:wght@400;700&display=swap', name: 'Kaisei Opti' },
+    "'Kaisei Opti', serif": { url: 'https://fonts.googleapis.com/css2?family=Kaisei Opti:wght@400;700&display=swap', name: 'Kaisei Opti' },
     "'Kokoro', serif": { url: 'https://fonts.googleapis.com/css2?family=Kokoro:wght@400;700&display=swap', name: 'Kokoro' },
     "'Shippori Mincho', serif": { url: 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&display=swap', name: 'Shippori Mincho' },
-    "'Zen Maru Gothic', sans-serif": { url: 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap', name: 'Zen Maru Gothic' }
+    "'Zen Maru Gothic', sans-serif": { url: 'https://fonts.googleapis.com/css2?family=Zen Maru Gothic:wght@400;700&display=swap', name: 'Zen Maru Gothic' }
 };
 
 // === Service Worker registration ===
@@ -137,40 +122,12 @@ async function applyPWAUpdate() {
     showToast('更新はありません。', 'success');
 }
 
-// === Crypto functions ===
-async function deriveTokenKey(deviceName) {
-    const secret = `kakudraft-lite-secret::${location.origin}::${deviceName || 'default-device'}`;
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
-    return crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-
-async function encryptPatToken(token, deviceName) {
-    if (!token || !window.crypto?.subtle) return '';
-    const key = await deriveTokenKey(deviceName);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token));
-    return btoa(JSON.stringify({ iv: Array.from(iv), data: Array.from(new Uint8Array(encrypted)) }));
-}
-
-async function decryptPatToken(payloadB64, deviceName) {
-    if (!payloadB64 || !window.crypto?.subtle) return '';
-    try {
-        const payload = JSON.parse(atob(payloadB64));
-        const key = await deriveTokenKey(deviceName);
-        const decrypted = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv: new Uint8Array(payload.iv) }, key, new Uint8Array(payload.data)
-        );
-        return new TextDecoder().decode(decrypted);
-    } catch { return ''; }
-}
-
-// === Normalization functions ===
+// === State normalization ===
 function normalizeAttachment(a) {
     return {
         id: a.id || '', name: a.name || 'file', type: a.type || 'application/octet-stream',
         size: a.size || 0, createdAt: a.createdAt || Date.now(),
-        storage: a.storage || 'inline', githubPath: a.githubPath || null,
-        data: typeof a.data === 'string' ? a.data : undefined
+        storage: a.storage || 'inline', data: typeof a.data === 'string' ? a.data : undefined
     };
 }
 
@@ -188,7 +145,7 @@ function normalizeStateShape(raw) {
     next.chapters = (next.chapters || []).map((ch, idx) => {
         let tags = ch.tags;
         if (!Array.isArray(tags)) {
-            tags = (ch.folderId && ch.folderId !== 'root' && ch.folderId !== 'all') ? [ch.folderId] : ['root'];
+            tags = ['root'];
         }
         if (!tags.length) tags = ['root'];
         const validTags = tags.filter(tagId => tagId === 'root' || (next.folders && next.folders.some(f => f.id === tagId)));
@@ -220,13 +177,10 @@ function normalizeStateShape(raw) {
         next.folderMemos[k] = bundle;
     });
 
-    next.aiKeysEnc = (next.aiKeysEnc && typeof next.aiKeysEnc === 'object') ? next.aiKeysEnc : {};
-    if (next.aiKeyEnc && !next.aiKeysEnc[next.aiProvider || 'openrouter']) next.aiKeysEnc[next.aiProvider || 'openrouter'] = next.aiKeyEnc;
+    next.aiKeys = (next.aiKeys && typeof next.aiKeys === 'object') ? next.aiKeys : {};
     next.aiTab = next.aiTab === 'proofread' ? 'proofread' : 'chat';
     next.aiFreeOnly = !!next.aiFreeOnly;
     next.aiUsage = (next.aiUsage && typeof next.aiUsage === 'object') ? next.aiUsage : {};
-    next.usspBaseUrl = next.usspBaseUrl || '';
-    next.syncMeta = (next.syncMeta && typeof next.syncMeta === 'object') ? next.syncMeta : {};
     next.assetsIndex = (next.assetsIndex && Array.isArray(next.assetsIndex.items)) ? next.assetsIndex : {items:[]};
 
     next.currentIdx = Math.min(Math.max(Number.isInteger(next.currentIdx) ? next.currentIdx : 0, 0), next.chapters.length - 1);
@@ -302,36 +256,6 @@ async function requestJson(url, options = {}) {
     return { res, body };
 }
 
-function parseRepoTarget(rawRepo, fallbackOwner) {
-    const cleaned = (rawRepo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/^\/+|\/+$/g, '');
-    if (!cleaned) return null;
-    if (cleaned.includes('/')) {
-        const [owner, repo] = cleaned.split('/');
-        return owner && repo ? { owner, repo } : null;
-    }
-    return fallbackOwner ? { owner: fallbackOwner, repo: cleaned } : null;
-}
-
-function toBase64FromText(text) {
-    const bytes = new TextEncoder().encode(text || '');
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(binary);
-}
-
-function fromBase64ToJson(content) {
-    const cleaned = (content || '').replace(/\n/g, '');
-    const binary = atob(cleaned);
-    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-function getStateWithoutAIChat() {
-    const clone = structuredClone(state);
-    delete clone.aiChat;
-    return clone;
-}
-
 function setAIBusy(nextBusy) {
     aiBusy = nextBusy;
     aiThinkingDots = 1;
@@ -340,4 +264,157 @@ function setAIBusy(nextBusy) {
         aiThinkingTimer = setInterval(() => { aiThinkingDots = (aiThinkingDots % 3) + 1; renderAIChatLog(); }, 300);
     }
     document.getElementById('ai-chat-area').classList.toggle('thinking', aiBusy);
+}
+
+/* ============================ サーバー保存 / 読込 ============================ */
+
+/** サーバーへ現在の state を保存。失敗したらローカルIndexedDBにフォールバック保存 */
+async function persistNow() {
+    let serverOk = false;
+    let serverErr = null;
+    try {
+        await saveServerState(state);
+        serverOk = true;
+    } catch (e) {
+        serverErr = e;
+        console.error('persistNow server error:', e);
+    }
+
+    // 成功時も失敗時もローカルIndexedDBにバックアップ（データ消失防止）
+    try {
+        await localBackupSave(state);
+        await localBackupPrune();
+    } catch (e) {
+        console.error('persistNow local backup error:', e);
+    }
+
+    if (!serverOk) {
+        // サーバー保存失敗時はトーストで通知（ローカル保存済み）
+        showToast('サーバー保存に失敗しました。ブラウザにローカル保存しました。再接続時にサーバーと同期されます。', 'error');
+        throw serverErr || new Error('server save failed');
+    }
+}
+
+/** サーバーから state を読み込む。サーバーにデータがなければローカルバックアップから復元 */
+async function loadPersistedState() {
+    let saved = null;
+    try {
+        saved = await loadServerState();
+    } catch (e) {
+        console.error('loadPersistedState server error:', e);
+    }
+
+    if (saved) {
+        state = normalizeStateShape(saved);
+        return true;
+    }
+
+    // サーバーにデータがない（またはエラー）場合はローカルバックアップから復元
+    try {
+        const backup = await localBackupLoad();
+        if (backup && backup.state) {
+            try {
+                const parsed = JSON.parse(backup.state);
+                state = normalizeStateShape(parsed);
+                showToast('サーバーにデータがなかったため、ブラウザのローカルバックアップから復元しました。', 'info');
+                return true;
+            } catch (e) {
+                console.error('local backup parse error:', e);
+            }
+        }
+    } catch (e) {
+        console.error('local backup load error:', e);
+    }
+    return false;
+}
+
+/** 明示的な「今すぐ保存」 (UIから呼ばれる) */
+async function serverSaveNow() {
+    const el = document.getElementById('server-sync-status');
+    if (el) el.textContent = '保存中…';
+    try {
+        await save(true);
+        if (el) el.textContent = 'サーバーに保存しました';
+        setTimeout(() => { if (el) el.textContent = ''; }, 1500);
+        showToast('サーバーに保存しました', 'success');
+    } catch (e) {
+        // persistNow 内でローカル保存済み・トースト表示済みの場合があるため、ここでは重複表示しない
+        if (el) el.textContent = '保存失敗: ローカルに保存しました';
+        console.error('serverSaveNow error:', e);
+    }
+}
+
+/** サーバーから読み込み (UIから呼ばれる) */
+async function serverLoadNow() {
+    const el = document.getElementById('server-sync-status');
+    if (el) el.textContent = '読み込み中…';
+    try {
+        const ok = await loadPersistedState();
+        await loadPersistedAIChat();
+        refreshUI();
+        loadChapter(state.currentIdx);
+        if (el) el.textContent = ok ? '読み込み完了' : '保存済みデータはありません';
+        showToast(ok ? 'サーバー/ローカルから読み込みました' : '保存データはありません', ok ? 'success' : 'info');
+    } catch (e) {
+        if (el) el.textContent = '読込失敗: ' + e.message;
+        showToast('読み込みに失敗しました: ' + e.message, 'error');
+    }
+}
+
+/** アカウント表示エリアを更新 */
+function updateAccountArea() {
+    const el = document.getElementById('account-area');
+    const badge = document.getElementById('account-badge');
+    if (!el && !badge) return;
+    const user = window.currentUser;
+    const name = user ? user.username : '(未ログイン)';
+    const admin = user && user.isAdmin ? ' (管理者)' : '';
+    const html = `ログイン中: <strong>${escapeHtml(name)}${escapeHtml(admin)}</strong>`;
+    if (el) el.innerHTML = html + ` <a href="/admin" style="color:#1a73e8;font-size:12px;margin-left:8px">${user && user.isAdmin ? '管理パネル' : ''}</a>`;
+    if (badge) badge.textContent = `${name}${admin}`;
+}
+
+/** ローカルバックアップから復元 (UIから呼ばれる) */
+async function localBackupRestoreNow() {
+    const el = document.getElementById('local-backup-info');
+    if (el) el.textContent = '読み込み中…';
+    try {
+        const backup = await localBackupLoad();
+        if (!backup || !backup.state) {
+            if (el) el.textContent = 'ローカルバックアップはありません';
+            showToast('ローカルバックアップはありません', 'info');
+            return;
+        }
+        const parsed = JSON.parse(backup.state);
+        const date = new Date(backup.timestamp).toLocaleString('ja-JP');
+        if (!confirm(`ローカルバックアップ（${date}）から復元しますか？現在の編集内容は上書きされます。`)) {
+            if (el) el.textContent = '';
+            return;
+        }
+        state = normalizeStateShape(parsed);
+        await loadPersistedAIChat();
+        refreshUI();
+        loadChapter(state.currentIdx);
+        await save(true);
+        if (el) el.textContent = 'ローカルバックアップから復元しました';
+        showToast('ローカルバックアップから復元しました', 'success');
+    } catch (e) {
+        if (el) el.textContent = '復元失敗: ' + e.message;
+        showToast('ローカルバックアップからの復元に失敗しました: ' + e.message, 'error');
+    }
+}
+
+/** 添付ファイルクリーンアップ (UIから呼ばれる) */
+async function gcAttachmentsNow() {
+    const el = document.getElementById('local-backup-info');
+    if (el) el.textContent = 'クリーンアップ中…';
+    try {
+        const deleted = await gcAttachments();
+        await localBackupPrune();
+        if (el) el.textContent = `未使用添付ファイルを${deleted}件削除しました`;
+        showToast(`未使用添付ファイルを${deleted}件削除しました`, 'success');
+    } catch (e) {
+        if (el) el.textContent = 'クリーンアップ失敗: ' + e.message;
+        showToast('クリーンアップに失敗しました: ' + e.message, 'error');
+    }
 }

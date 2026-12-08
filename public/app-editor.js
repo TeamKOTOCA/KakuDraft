@@ -19,13 +19,14 @@ function save(immediate = false) {
     syncMemoInputToState();
     if (immediate) return persistNow();
     queuePersist();
+    historyAutoSave();
 }
 
 // === Chapter management ===
 function loadChapter(i) { editor.value = state.chapters[i].body; editor.scrollTop = 0; updateStats(); renderMemos(); updateHighlight(); }
 function switchChapter(i) { save(); state.currentIdx = i; loadChapter(i); refreshUI(); }
-function addChapter() { state.chapters.push({title: `第${state.chapters.length + 1}話`, body: "", memos:[{name:'メモ', content:'', attachments:[]}], currentMemoIdx: 0, snapshots:[], tags:['root']}); refreshUI(); loadChapter(state.chapters.length - 1); }
-function deleteChapter(i) { if (state.chapters.length <= 1 || !confirm("削除？")) return; state.chapters.splice(i, 1); state.currentIdx = 0; refreshUI(); loadChapter(0); }
+function addChapter() { state.chapters.push({title: `第${state.chapters.length + 1}話`, body: "", memos:[{name:'メモ', content:'', attachments:[]}], currentMemoIdx: 0, snapshots:[], tags:['root']}); refreshUI(); loadChapter(state.chapters.length - 1); save(); }
+function deleteChapter(i) { if (state.chapters.length <= 1 || !confirm("削除？")) return; state.chapters.splice(i, 1); state.currentIdx = 0; refreshUI(); loadChapter(0); save(); }
 function moveChapter(i, delta) { if (i + delta < 0 || i + delta >= state.chapters.length) return; [state.chapters[i], state.chapters[i + delta]] = [state.chapters[i + delta], state.chapters[i]]; state.currentIdx = i + delta; refreshUI(); loadChapter(state.currentIdx); save(); }
 function renameChapter(i) { const newTitle = prompt("話のタイトルを入力してください:", state.chapters[i].title); if (newTitle) { state.chapters[i].title = newTitle; refreshUI(); save(); } }
 function splitChapter() { const curCh = state.chapters[state.currentIdx]; const lines = editor.value.split('\n'); const splitIdx = Math.floor(lines.length / 2); const first = lines.slice(0, splitIdx).join('\n'); const second = lines.slice(splitIdx).join('\n'); editor.value = first; curCh.body = first; const newCh = {title: curCh.title + '_2', body: second, memos:[{name:'メモ', content:'', attachments:[]}], currentMemoIdx: 0, snapshots:[], tags: structuredClone(curCh.tags || ['root'])}; state.chapters.splice(state.currentIdx + 1, 0, newCh); refreshUI(); save(); }

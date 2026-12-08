@@ -11,7 +11,7 @@ async function stashAllProviderKeys() {
     for (const p of providers) {
         const input = document.getElementById(getAIKeyInputId(p));
         if (input?.value?.trim()) {
-            state.aiKeysEnc[p] = await encryptPatToken(input.value.trim(), state.deviceName);
+            state.aiKeys[p] = input.value.trim();
         }
     }
 }
@@ -19,10 +19,7 @@ async function stashAllProviderKeys() {
 async function getProviderKey(provider) {
     const input = document.getElementById(getAIKeyInputId(provider));
     if (input?.value?.trim()) return input.value.trim();
-    if (state.aiKeysEnc?.[provider]) {
-        try { return await decryptPatToken(state.aiKeysEnc[provider], state.deviceName); } catch { }
-    }
-    return '';
+    return state.aiKeys?.[provider] || '';
 }
 
 // === AI Model & Provider ===

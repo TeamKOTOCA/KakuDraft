@@ -1,67 +1,95 @@
 # KakuDraft
 
-KakuDraft はブラウザで動作する日本語向け執筆アプリです。本文、メモ、AI支援、GitHubバックアップを一体で扱います。
+KakuDraft はブラウザで動作する日本語向け執筆アプリです。本文、メモ、AI支援を一体で扱います。
+
+本バージョン（v2）は **Node.js サーバー + SQLite** でセルフホスト可能です。
+GitHub 連携・USSP 連携を廃止し、ユーザーごとの執筆状態をサーバー側 (SQLite) に保存します。
 
 ## 主な機能
 - 章（話）ごとの執筆
 - 各話 / タグ / 全体メモ
 - 添付ファイル（画像・音声・動画・テキスト）
-- AIチャット / 校閲
-- GitHub同期（差分アップロード）
+- AIチャット / 校閲 (OpenRouter / Groq / Google)
+- サーバー保存（ユーザーごとに SQLite へ自動保存）
 - PWAインストール（ホーム画面追加）とオフライン起動
+- /admin 管理パネル（管理者ユーザーのみ）
 
-## PWA / オフライン対応
+## セットアップ
 
-- Service Worker によりアプリシェル（HTML/CSS/JS/manifest/icon/help）を事前キャッシュし、オフラインでも起動できます。
-- 画面遷移（ナビゲーション）は network-first / fallback to cache で処理し、通信断時はキャッシュされた `index.html` を返します。
-- Google Fonts（`fonts.googleapis.com` / `fonts.gstatic.com`）はランタイムキャッシュされます。
-- お気に入り機能に `PWAをインストール` / `PWA更新適用` を追加でき、更新待機中SWの適用を手動実行できます。
+### 1. 依存関係のインストール
+```bash
+npm install
+```
 
-## バックアップ構造
+### 2. 環境変数の設定
+`.env.example` をコピーして `.env` を作成し、必要に応じて編集します。
 
-設定やメタ情報は JSON、本文系は TXT で保存します。
+```bash
+cp .env.example .env
+```
 
-- `設定/settings.json`
-- `設定/sync_metadata.json`
-- `設定/assets_index.json`
-- `キー類/keys.json`
-- `話/chapter_index.json`
-- `メモ/memos.json`
-- `話/ai_chat.json`
-- `話/<内部ID>/body.txt`
-- `話/<内部ID>/memo_<n>.txt`
-- `メモ/global_<n>.txt`
-- `メモ/folder_<id>_<n>.txt`
-- `話/ai_chat.txt`
+主な設定項目:
 
-> 話の本文・メモは `stories.json` に集約せず、章ディレクトリ配下へ分割保存します。
+| 項目 | 説明 |
+|------|------|
+| `PORT` | サーバー待受ポート (既定 3000) |
+| `PUBLIC_BASE_URL` | 外部からアクセスする際のベースURL (OAuth redirect_uri 生成に使用) |
+| `SESSION_SECRET` | セッション署名用秘密鍵（**必ず変更してください**） |
+| `ADMIN_USERNAME` | `/admin` 管理パネルにアクセスできる管理者ユーザー名 |
+| `DATABASE_FILE` | SQLite データベースファイルパス (既定 `./data/kakudraft.sqlite`) |
 
-## 添付ファイル同期
+### OAuth 2.0 認証（任意）
+外部の OAuth / OIDC プロバイダ（GitHub, Google, Keycloak など）を使う場合、`.env` で以下を有効化します。
 
-- 添付時に可能なら即時で GitHub へアップロードします。
-- 添付の実体バイナリとは別に `assets_index.json`（メタデータ一覧）を保持します。
-- メモ（添付欄）を開くたびに、オンラインなら `assets_index.json` を確認して一覧表示を同期します。
-- 実体データの取得は **開く / ダウンロード / 削除** 操作時に必要なときだけ行います（遅延ダウンロード）。
+```
+OAUTH_ENABLED=true
+OAUTH_PROVIDER=generic
+OAUTH_CLIENT_ID=...
+OAUTH_CLIENT_SECRET=...
+OAUTH_SCOPE=openid profile email
+OAUTH_AUTHORIZATION_URL=...
+OAUTH_TOKEN_URL=...
+OAUTH_USERINFO_URL=...
+```
 
-## 旧形式からの移行
+`OAUTH_ENABLED=false` の場合は、ログイン画面から任意のユーザー名でログインできる簡易モードになります。
 
-旧形式（`kakudraft_data.json`, `kakudraft_ai_chat.json`）のみがリポジトリにある場合、同期時に現行形式へ自動移行します。
+### 3. サーバー起動
+```bash
+npm start
+# または
+node server.js
+```
 
-## 使い方
+`http://localhost:3000/` にアクセスします。未ログイン時は `/login` へリダイレクトされます。
 
-1. `index.html` をブラウザで開く
-2. バックアップタブで GitHub PAT / リポジトリ / 端末名を入力
-3. `UP` で保存、`DOWN` で復元
+## データ保存について
+- ログイン後、編集状態はサーバー (SQLite) の `user_state` テーブルにユーザーごとに保存されます。
+- GitHub 連携・USSP 連携は廃止されました。バックアップ/復元は JSON エクスポート・インポート、またはサーバー保存をご利用ください。
+- 添付ファイルはブラウザ側 (IndexedDB) に保持されます。
 
+## 管理パネル (/admin)
+`.env` の `ADMIN_USERNAME` で指定したユーザー名でログインすると `/admin` にアクセスできます。
+- ユーザー一覧・話数・文字数の閲覧
+- ユーザー状態の取得 / 上書き保存
+- ユーザー削除（管理者自身は削除不可）
 
-## USSP SDK 連携
+## ディレクトリ構成
+```
+server.js          # Node.js + Express バックエンド
+public/            # フロントエンド (HTML/JS/CSS)
+  index.html
+  app-auth.js      # 認証・API通信
+  app-core.js      # グローバル状態・サーバー保存
+  app-storage.js   # IndexedDB(添付) + サーバー連携
+  app-editor.js    # エディタ
+  app-ai.js        # AI連携
+  app-ui.js        # UI・初期化
+  app-github.js    # (GitHub連携廃止済スタブ)
+views/admin.html   # 管理パネル
+data/              # SQLite データベース (自動作成)
+.env               # 環境変数 (自作)
+```
 
-バックアップタブから USSP SDK を使った同期ができます。
-
-- 入力項目: `USSP Base URL` のみ（`Client ID` / `Redirect URI` / `Namespace` / `Prefix` はアプリが自動設定）
-- `USSPログイン` で OAuth 認証開始（`/callback/index.html` で受信後 `/index.html` へ戻る）
-- `USSP UP` で設定・章インデックス・メモ・AIチャット・テキストバックアップを USSP へアップロード
-- `USSP DOWN` で USSP から復元
-
-> 事前に `ussp-sdk` が利用可能な環境（CDN読み込み）である必要があります。
-
+## ライセンス
+特になし（個人・セルフホスト利用を想定）
