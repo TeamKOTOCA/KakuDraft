@@ -301,7 +301,7 @@ footer button .material-icons,
 #chapter-title-bar {
     width: 100%;
     border-bottom: 1px solid var(--border);
-    padding: 12px;
+    padding: 6px 8px;
     background: var(--panel);
     text-align: left;
 }
@@ -310,10 +310,10 @@ footer button .material-icons,
     font-size: 24px;
     font-weight: bold;
     border: none;
-    border-bottom: 2px solid var(--border);
+    border-bottom: 1px solid var(--border);
     background: transparent;
     color: var(--text);
-    padding: 10px 4px;
+    padding: 4px 4px;
     box-sizing: border-box;
     text-align: left;
 }
