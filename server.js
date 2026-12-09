@@ -420,6 +420,10 @@ app.get('/admin', requireAuth, (req, res) => {
 
 /* ============================ フォールバック ============================ */
 app.get('/', requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+});
+
+app.get('/editor/:storyId', requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

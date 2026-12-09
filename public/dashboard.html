@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>KakuDraft - ようこそ</title>
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="./app.css">
+<style>
+:root{--bg:#fcfaf2;--text:#333;--border:#000;--panel:#fff;--input-bg:#fff;--ui-font:system-ui,-apple-system,'Segoe UI',sans-serif}
+body{margin:0;font-family:var(--ui-font);background:var(--bg);color:var(--text)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+.topbar h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.topbar .material-icons{font-size:22px}
+.topbar .user{font-size:12px;color:#666}
+.container{max-width:700px;margin:20px auto;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--border);overflow:hidden;margin-bottom:16px}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h2{margin:0;font-size:15px}
+.btn{padding:8px 14px;border:1px solid var(--border);background:var(--input-bg);border-radius:0;cursor:pointer;font-size:12px;color:var(--text);width:100%;text-align:left}
+.btn:hover{background:#e0e0e0}
+.btn-primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.btn-primary:hover{background:#155cb5}
+.btn-danger{background:#d32f2f;color:#fff;border-color:#d32f2f}
+.btn-danger:hover{background:#b71c1c}
+.story-list{border:1px solid var(--border)}
+.story-item{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eee;cursor:pointer}
+.story-item:hover{background:#f9f9f9}
+.story-item:last-child{border-bottom:none}
+.story-info .title{font-weight:bold;font-size:14px}
+.story-info .meta{font-size:11px;color:#666;margin-top:2px}
+.story-actions{display:flex;gap:6px}
+.story-actions .icon-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;color:var(--text)}
+.story-actions .icon-btn:hover{background:#eee}
+.empty{color:#888;padding:40px;text-align:center}
+.tags{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tag{padding:4px 10px;border:1px solid var(--border);background:var(--input-bg);border-radius:999px;font-size:11px;cursor:pointer}
+.tag.active{background:#eef;color:#1a3f7f;border-color:#1a3f7f}
+.tag.all{font-weight:bold}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1><span class="material-icons">edit</span>KakuDraft</h1>
+  <div class="user" id="currentUser">読み込み中…</div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <h2>あなたの物語</h2>
+      <button class="btn btn-primary" onclick="createStory()"><span class="material-icons" style="font-size:16px;vertical-align:middle;margin-right:6px">add</span>新規作成</button>
+    </div>
+    <div class="tags" id="tagFilters"></div>
+    <div class="story-list" id="storyList">
+      <div class="empty">物語がありません。新規作成ボタンから始めてください。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>クイックアクション</h2></div>
+    <div style="padding:16px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="location.href='/editor/new'"><span class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:6px">edit</span>新しい話を書く</button>
+      <button class="btn" onclick="location.href='/admin'"><span class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:6px">manage_accounts</span>管理パネル</button>
+      <button class="btn" onclick="location.href='/login'"><span class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:6px">settings</span>アカウント設定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function api(p, opts={}){
+  const h={Accept:'application/json'};
+  if(opts.body) h['Content-Type']='application/json';
+  const r=await fetch(p,{headers:h,...opts});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function load(){
+  try{
+    const me=await api('/api/me');
+    document.getElementById('currentUser').textContent = me.user.username + (me.user.isAdmin?' (管理者)':'');
+    const data=await api('/api/state');
+    const state=data.state||{chapters:[]};
+    renderStories(state.chapters||[]);
+    renderTags(state.chapters||[]);
+  }catch(e){
+    console.error(e);
+    document.getElementById('storyList').innerHTML='<div class="empty">読み込みに失敗しました。再読み込みしてください。</div>';
+  }
+}
+
+function renderTags(chapters){
+  const container=document.getElementById('tagFilters');
+  const tags=new Set(['all']);
+  chapters.forEach(c=>{ (c.tags||[]).forEach(t=>tags.add(t)); });
+  container.innerHTML='';
+  [...tags].forEach(tag=>{
+    const el=document.createElement('button');
+    el.className='tag'+(tag==='all'?' all active':'');
+    el.textContent=tag==='all'?'全て':tag;
+    el.onclick=()=>{
+      document.querySelectorAll('.tag').forEach(t=>t.classList.remove('active'));
+      el.classList.add('active');
+      const filter=tag==='all'?null:tag;
+      const filtered=filter?chapters.filter(c=>(c.tags||[]).includes(filter)):chapters;
+      renderStories(filtered);
+    };
+    container.appendChild(el);
+  });
+}
+
+function renderStories(chapters){
+  const container=document.getElementById('storyList');
+  if(!chapters.length){
+    container.innerHTML='<div class="empty">物語がありません。新規作成ボタンから始めてください。</div>';
+    return;
+  }
+  container.innerHTML='';
+  chapters.forEach((ch,i)=>{
+    const div=document.createElement('div');
+    div.className='story-item';
+    div.onclick=()=>location.href='/editor/'+i;
+    const date=new Date(ch.updatedAt||Date.now()).toLocaleDateString('ja-JP');
+    div.innerHTML=`
+      <div class="story-info">
+        <div class="title">${escapeHtml(ch.title||'無題')} <span style="font-size:11px;color:#666;">話${i+1}</span></div>
+        <div class="meta">${ch.body?ch.body.length:'0'}文字 ・ ${date}</div>
+      </div>
+      <div class="story-actions">
+        <button class="icon-btn" onclick="event.stopPropagation();deleteStory(${i})" title="削除"><span class="material-icons" style="font-size:18px">delete</span></button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+async function createStory(){
+  const title=prompt('新しい話のタイトルを入力してください：','新規物語');
+  if(!title) return;
+  try{
+    const data=await api('/api/state');
+    const state=data.state||{chapters:[]};
+    state.chapters=state.chapters||[];
+    state.chapters.push({title,body:'',memos:[{name:'メモ',content:'',attachments:[]}],currentMemoIdx:0,snapshots:[],tags:['root']});
+    state.currentIdx=state.chapters.length-1;
+    await api('/api/state',{method:'PUT',body:JSON.stringify({state})});
+    load();
+  }catch(e){alert('作成に失敗しました：'+e.message);}
+}
+
+async function deleteStory(i){
+  if(!confirm('この話を削除しますか？')) return;
+  try{
+    const data=await api('/api/state');
+    const state=data.state||{chapters:[]};
+    state.chapters=state.chapters||[];
+    state.chapters.splice(i,1);
+    if(state.currentIdx>=state.chapters.length) state.currentIdx=Math.max(0,state.chapters.length-1);
+    await api('/api/state',{method:'PUT',body:JSON.stringify({state})});
+    load();
+  }catch(e){alert('削除に失敗しました：'+e.message);}
+}
+
+function escapeHtml(t){return(String(t||'')).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+load();
+</script>
+</body>
+</html>

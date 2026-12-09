@@ -303,9 +303,27 @@ async function initializeApp() {
 
         setupAutoSave();
 
+        // URL から storyId を取得して対象の話を決定
+        const path = location.pathname; // /editor/0 や /editor/new
+        const match = path.match(/^\/editor\/(.+)$/);
+        let targetIdx = state.currentIdx;
+        if (match) {
+            const id = match[1];
+            if (id === 'new') {
+                state.chapters.push({title: '新規物語', body: "", memos:[{name:'メモ', content:'', attachments:[]}], currentMemoIdx: 0, snapshots:[], tags:['root']});
+                targetIdx = state.chapters.length - 1;
+                save();
+            } else {
+                const idx = parseInt(id, 10);
+                if (!isNaN(idx) && idx >= 0 && idx < state.chapters.length) {
+                    targetIdx = idx;
+                }
+            }
+        }
+
         // 現在の話を読込
         refreshUI();
-        loadChapter(state.currentIdx);
+        loadChapter(targetIdx);
 
         // AI
         onAIProviderChange();

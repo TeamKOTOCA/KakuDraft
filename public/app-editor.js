@@ -23,7 +23,7 @@ function save(immediate = false) {
 }
 
 // === Chapter management ===
-function loadChapter(i) { editor.value = state.chapters[i].body; editor.scrollTop = 0; updateStats(); renderMemos(); updateHighlight(); renderMarkdownPreview(); highlightCurrentLine(); }
+function loadChapter(i) { editor.value = state.chapters[i].body; editor.scrollTop = 0; updateStats(); renderMemos(); updateHighlight(); renderMarkdownPreview(); highlightCurrentLine(); const ti=document.getElementById('chapter-title-input'); if(ti) ti.value=state.chapters[i]?.title||''; }
 
 function toggleMarkdownPreview() {
     const preview = document.getElementById('markdown-preview');
@@ -415,3 +415,14 @@ function extractJapaneseTerms(text) {
     matches.forEach(m => { freq[m] = (freq[m] || 0) + 1; });
     return freq;
 }
+
+// === タイトル入力エリアと話名の同期 ===
+document.addEventListener('DOMContentLoaded', () => {
+    const ti = document.getElementById('chapter-title-input');
+    if (ti) {
+        ti.addEventListener('input', (e) => {
+            const ch = state.chapters?.[state.currentIdx];
+            if (ch) { ch.title = e.target.value || ''; save(); }
+        });
+    }
+});
