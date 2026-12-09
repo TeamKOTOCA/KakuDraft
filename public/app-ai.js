@@ -28,6 +28,7 @@ function openAISettings() { togglePanel('menu-panel'); switchMenuTab('settings')
 
 async function onAIProviderChange() {
     const provider = document.getElementById('ai-provider').value;
+    state.aiProvider = provider;
     if (!navigator.onLine) { showToast('オンライン時のみ利用できます', 'error'); return; }
     
     const key = await getProviderKey(provider);
@@ -47,6 +48,7 @@ async function onAIProviderChange() {
     } finally {
         setAIBusy(false);
     }
+    save();
 }
 
 function getAIScopeText() {

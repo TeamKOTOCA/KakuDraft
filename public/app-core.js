@@ -188,6 +188,11 @@ function normalizeStateShape(raw) {
     next.sync.serverVersion = next.sync.serverVersion || 0;
     next.sync.pendingUpload = !!next.sync.pendingUpload;
 
+    // 設定フィールドの明示的正規化（同期対象に含める）
+    next.deviceName = next.deviceName || '';
+    next.menuTab = next.menuTab || 'favorites';
+    next.favoriteActionKeys = Array.isArray(next.favoriteActionKeys) ? next.favoriteActionKeys : [];
+
     next.currentIdx = Math.min(Math.max(Number.isInteger(next.currentIdx) ? next.currentIdx : 0, 0), next.chapters.length - 1);
     next.currentGlobalMemoIdx = Math.min(Math.max(Number.isInteger(next.currentGlobalMemoIdx) ? next.currentGlobalMemoIdx : 0, 0), next.globalMemos.length - 1);
     next.chapters = next.chapters.map(ch => ({

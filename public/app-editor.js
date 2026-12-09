@@ -81,7 +81,6 @@ function switchMemoScope(scope) {
     if (scope === 'folder' && state.currentFolderId === 'all') state.currentFolderId = 'root';
     renderMemoScopeSwitch();
     renderMemos();
-    save();
 }
 function renameMemo(i) { const memo = getCurrentMemo(); if (!memo) return; const newName = prompt("メモ名:", memo.name); if (newName) { memo.name = newName; renderMemos(); save(); } }
 function moveMemo(i, delta) {
