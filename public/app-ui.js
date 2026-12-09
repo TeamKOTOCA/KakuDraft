@@ -256,8 +256,10 @@ function bindEnterShortcut(el, action) {
     el.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.shiftKey) return; e.preventDefault(); action(); });
 }
 
-editor.addEventListener('input', () => { save(); updateHighlight(); updateStats(); });
-editor.addEventListener('scroll', ensureHighlightMirror);
+editor.addEventListener('input', () => { save(); updateHighlight(); updateStats(); renderMarkdownPreview(); highlightCurrentLine(); });
+editor.addEventListener('scroll', () => { ensureHighlightMirror(); highlightCurrentLine(); });
+editor.addEventListener('keyup', highlightCurrentLine);
+editor.addEventListener('click', highlightCurrentLine);
 memoArea.oninput = save;
 memoArea.addEventListener('dragover', e => e.preventDefault());
 memoArea.addEventListener('drop', async e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) await attachMemoFile(f); });

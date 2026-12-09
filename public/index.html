@@ -16,6 +16,7 @@
 <body data-theme="light">
 <main>
     <div id="editor-container"><div id="line-highlight"></div><textarea id="editor" placeholder="執筆を開始..."></textarea></div>
+    <div id="markdown-preview" class="markdown-preview"></div>
 
     <div id="memo-panel" class="side-panel">
         <div class="scope-switch">
@@ -167,7 +168,7 @@
   <div class="search-actions compact-actions"><button class="sys-btn icon-only-btn" title="次を検索" onclick="findNext()"><span class="material-icons">south</span></button><button class="sys-btn icon-only-btn" title="置換" onclick="replaceCurrent()"><span class="material-icons">find_replace</span></button><button class="sys-btn icon-only-btn" title="すべて置換" onclick="replaceAllMatches()"><span class="material-icons">done_all</span></button><button class="sys-btn icon-only-btn" title="件数更新" onclick="collectSearchResults()"><span class="material-icons">refresh</span></button></div>
   <div class="search-options"><label><input id="search-regex" type="checkbox"> 正規</label><label><input id="search-all-chapters" type="checkbox"> 全話</label></div>
 </div>
-<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><button onclick="showPreview()"><span class="material-icons">visibility</span></button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
+<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><button onclick="toggleMarkdownPreview()"><span class="material-icons">visibility</span> プレビュー</button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
 
 <div id="tag-editor-modal" class="modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;" onclick="if(event.target === this) closeTagEditor();">
     <div class="modal-content" style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:20px; max-width:400px; max-height:80vh; overflow:auto; box-shadow:0 4px 20px rgba(0,0,0,0.3);">

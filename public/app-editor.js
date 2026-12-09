@@ -23,7 +23,39 @@ function save(immediate = false) {
 }
 
 // === Chapter management ===
-function loadChapter(i) { editor.value = state.chapters[i].body; editor.scrollTop = 0; updateStats(); renderMemos(); updateHighlight(); }
+function loadChapter(i) { editor.value = state.chapters[i].body; editor.scrollTop = 0; updateStats(); renderMemos(); updateHighlight(); renderMarkdownPreview(); highlightCurrentLine(); }
+
+function toggleMarkdownPreview() {
+    const preview = document.getElementById('markdown-preview');
+    if (!preview) return;
+    const isHidden = preview.style.display === 'none' || preview.style.display === '';
+    preview.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) renderMarkdownPreview();
+}
+
+function renderMarkdownPreview() {
+    const preview = document.getElementById('markdown-preview');
+    if (!preview) return;
+    preview.innerHTML = renderMarkdown(editor.value || '');
+}
+
+function highlightCurrentLine() {
+    if (!hl || !editor) return;
+    const computed = getComputedStyle(editor);
+    const lineHeight = parseFloat(computed.lineHeight) || 20;
+    const fontSize = parseFloat(computed.fontSize) || 16;
+    const actualLineHeight = lineHeight || fontSize * 1.7;
+
+    const cursorPos = editor.selectionStart;
+    const textBeforeCursor = editor.value.slice(0, cursorPos);
+    const lineNum = (textBeforeCursor.match(/\n/g) || []).length;
+
+    const lineTop = lineNum * actualLineHeight - editor.scrollTop;
+
+    hl.style.top = lineTop + 'px';
+    hl.style.height = actualLineHeight + 'px';
+    hl.style.display = 'block';
+}
 function switchChapter(i) { save(); state.currentIdx = i; loadChapter(i); refreshUI(); }
 function addChapter() { state.chapters.push({title: `第${state.chapters.length + 1}話`, body: "", memos:[{name:'メモ', content:'', attachments:[]}], currentMemoIdx: 0, snapshots:[], tags:['root']}); refreshUI(); loadChapter(state.chapters.length - 1); save(); }
 function deleteChapter(i) { if (state.chapters.length <= 1 || !confirm("削除？")) return; state.chapters.splice(i, 1); state.currentIdx = 0; refreshUI(); loadChapter(0); save(); }

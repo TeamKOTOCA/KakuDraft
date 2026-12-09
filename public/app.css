@@ -226,3 +226,41 @@ footer button .material-icons,
   #editor { padding: 28px 6vw; }
   .side-panel.open { width: min(100vw, 360px); }
 }
+
+/* === Markdown プレビュー === */
+.markdown-preview {
+    border-top: 1px solid var(--border);
+    padding: 10px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-y: auto;
+    max-height: 180px;
+    box-sizing: border-box;
+    display: none;
+}
+.markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4 {
+    margin: 8px 0 4px 0;
+    font-weight: bold;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2px;
+}
+.markdown-preview p { margin: 6px 0; }
+.markdown-preview pre { background: var(--bg); border: 1px solid var(--border); padding: 8px; overflow-x: auto; }
+.markdown-preview code { background: var(--bg); padding: 1px 4px; }
+.markdown-preview blockquote { border-left: 3px solid var(--border); margin: 8px 0; padding-left: 8px; opacity: 0.8; }
+.markdown-preview ul, .markdown-preview ol { padding-left: 18px; }
+.markdown-preview a { color: #1a73e8; }
+
+/* === 現在の行ハイライト === */
+#line-highlight {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background: rgba(26, 115, 232, 0.15);
+    pointer-events: none;
+    z-index: 1;
+    display: none;
+    transition: top 0.05s, height 0.05s;
+}
