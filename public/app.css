@@ -298,11 +298,6 @@ footer button .material-icons,
 }
 
 /* === タイトルバー === */
-#editor-wrapper {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: block;
-}
 #chapter-title-bar {
     width: 100%;
     border-bottom: 1px solid var(--border);
