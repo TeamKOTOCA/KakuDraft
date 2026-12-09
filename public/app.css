@@ -323,18 +323,30 @@ footer button .material-icons,
     font-size: 18px;
 }
 
-/* === Markdown プレビュー === */
+/* === Markdown プレビュー（レスポンシブ） === */
+#editor-preview-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .markdown-preview {
-    border-top: 1px solid var(--border);
-    padding: 10px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: var(--panel);
+    border: 1px solid var(--border);
     color: var(--text);
     font-size: 13px;
     line-height: 1.6;
     overflow-y: auto;
-    max-height: 180px;
-    box-sizing: border-box;
+    z-index: 1500;
     display: none;
+    padding: 10px;
+    box-sizing: border-box;
 }
 .markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4 {
     margin: 8px 0 4px 0;
@@ -348,6 +360,25 @@ footer button .material-icons,
 .markdown-preview blockquote { border-left: 3px solid var(--border); margin: 8px 0; padding-left: 8px; opacity: 0.8; }
 .markdown-preview ul, .markdown-preview ol { padding-left: 18px; }
 .markdown-preview a { color: #1a73e8; }
+
+@media (min-width: 900px) {
+    #editor-preview-wrap {
+        flex-direction: row;
+    }
+    #editor-container {
+        flex: 1;
+        min-height: 0;
+    }
+    #markdown-preview {
+        position: static;
+        width: 50%;
+        max-height: none;
+        height: 100%;
+        display: block;
+        border-left: 1px solid var(--border);
+        overflow-y: auto;
+    }
+}
 
 /* === 現在の行ハイライト === */
 #line-highlight {
