@@ -334,6 +334,20 @@ async function initializeApp() {
 
         renderMemos();
         updateStats();
+
+        // キーボード表示時のエディタ高さ調整（スマホ対応）
+        if (window.visualViewport) {
+            const adjustEditorHeight = () => {
+                const vh = window.visualViewport.height;
+                const editor = document.getElementById('editor');
+                if (editor) {
+                    // フッター(45px) + タイトルバー(約50px) + 余裕分を引く
+                    editor.style.maxHeight = Math.max(vh - 130, 200) + 'px';
+                }
+            };
+            window.visualViewport.addEventListener('resize', adjustEditorHeight);
+            adjustEditorHeight();
+        }
     } catch (e) {
         console.error('Initialization error:', e);
         showToast('初期化エラーが発生しました。ページをリロードしてください。', 'error');
