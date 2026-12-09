@@ -62,7 +62,7 @@ const GOOGLE_FONTS_MAP = {
 // === Service Worker registration ===
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((registration) => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
             if (registration.waiting) showToast('アプリ更新があります。設定から「PWA更新適用」を実行してください。', 'success');
             registration.addEventListener('updatefound', () => {
                 const worker = registration.installing;
