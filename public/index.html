@@ -34,8 +34,6 @@
                 <div class="tab active" data-tab="favorites" onclick="switchMenuTab('favorites')">お気に入り</div>
                 <div class="tab" data-tab="chapters" onclick="switchMenuTab('chapters')">話管理</div>
                 <div class="tab" data-tab="settings" onclick="switchMenuTab('settings')">設定</div>
-                <div class="tab" data-tab="ai" onclick="switchMenuTab('ai')">AI</div>
-                <div class="tab" data-tab="backup" onclick="switchMenuTab('backup')">バックアップ</div>
                 <div class="tab" data-tab="analytics" onclick="switchMenuTab('analytics')">統計</div>
             </div>
 
@@ -74,15 +72,14 @@
                 <label style="font-size:11px; font-weight:bold;">挿入ボタン</label>
                 <div id="insert-list" class="config-list"></div>
                 <div class="config-input-group"><input type="text" id="ins-label" placeholder="表示"><input type="text" id="ins-value" placeholder="内容"><button onclick="addListItem('insert')" style="border:1px solid var(--border); padding:0 10px;">+</button></div>
+
                 <h4>表示設定</h4>
                 <div style="display:flex; gap:5px;"><button class="sys-btn" onclick="toggleTheme()" style="flex:1;"><span class="material-icons">contrast</span></button><button class="sys-btn" onclick="changeFontSize(-1)" style="flex:1;">A-</button><button class="sys-btn" onclick="changeFontSize(1)" style="flex:1;">A+</button></div><label class="config-item" style="cursor:pointer;"><input type="checkbox" id="wakelock-toggle" onchange="toggleWakeLock(this.checked)"><span>画面消灯を防止</span></label>
                 <div class="config-input-group" style="margin-top:8px;"><input type="text" id="device-name" placeholder="端末名 (例: iPhone)"></div>
 
 <label id="font-online-label" style="font-size:11px; font-weight:bold;">フォント（オンライン時のみ）</label>
                 <select id="font-family" class="sys-btn" onchange="changeFontFamily(this.value)"><option value="'Sawarabi Mincho', serif">Sawarabi Mincho</option><option value="'Noto Serif JP', serif">Noto Serif JP</option><option value="'Noto Sans JP', sans-serif">Noto Sans JP</option><option value="'M PLUS 1p', sans-serif">M PLUS 1p</option><option value="'Haptic', serif">Haptic</option><option value="'Kaisei Opti', serif">Kaisei Opti</option><option value="'Kokoro', serif">Kokoro</option><option value="'Shippori Mincho', serif">Shippori Mincho</option><option value="'Zen Maru Gothic', sans-serif">Zen Maru Gothic</option></select>
-            </div>
 
-            <div class="menu-tab-panel" id="menu-tab-ai" style="display:none;">
                 <h4>AI設定</h4>
                 <div class="config-input-group">
                     <select id="ai-provider" class="field" onchange="onAIProviderChange()">
@@ -99,10 +96,8 @@
                 <label id="ai-free-only-row" class="config-item" style="cursor:pointer;"><input id="ai-free-only" type="checkbox"><span>無料モデルのみ（OpenRouterのみ）</span></label>
                 <h4>AI使用量（取得できた分）</h4>
                 <div id="ai-usage" class="config-list"></div>
-            </div>
 
-            <div class="menu-tab-panel" id="menu-tab-backup" style="display:none;">
-                <h4>サーバー保存 (SQLite)</h4>
+                <h4>バックアップ・同期（サーバー SQLite）</h4>
                 <div class="config-item" style="font-size:12px;color:#666;">執筆状態はログイン中のユーザーごとにサーバーへ自動保存されます。</div>
                 <div id="server-sync-status" class="config-item" style="font-size:12px;color:#666;display:flex;align-items:center;gap:6px;">
                     <span id="sync-indicator" style="width:8px;height:8px;border-radius:50%;background:#999;"></span>
@@ -124,16 +119,7 @@
 
                 <h4>アカウント</h4>
                 <div id="account-area" class="config-item" style="font-size:13px;"></div>
-            </div>
-
-                <h4>エクスポート / インポート</h4>
-                <button class="sys-btn" onclick="exportFullData()"><span class="material-icons" style="font-size:19px;">download</span> JSON出力</button>
-                <button class="sys-btn" onclick="document.getElementById('import-file').click()"><span class="material-icons" style="font-size:19px;">upload</span> JSON復元</button>
-                <button class="sys-btn" onclick="location.href='help.html'"><span class="material-icons" style="font-size:19px;">help</span> ヘルプ</button>
-                <input type="file" id="import-file" style="display:none" onchange="importFullData(this)">
-
-                <h4>アカウント</h4>
-                <div id="account-area" class="config-item" style="font-size:13px;"></div>
+                <button class="sys-btn" onclick="logout()"><span class="material-icons">logout</span> ログアウト</button>
             </div>
 
             <div class="menu-tab-panel" id="menu-tab-analytics" style="display:none;">
@@ -181,7 +167,7 @@
   <div class="search-actions compact-actions"><button class="sys-btn icon-only-btn" title="次を検索" onclick="findNext()"><span class="material-icons">south</span></button><button class="sys-btn icon-only-btn" title="置換" onclick="replaceCurrent()"><span class="material-icons">find_replace</span></button><button class="sys-btn icon-only-btn" title="すべて置換" onclick="replaceAllMatches()"><span class="material-icons">done_all</span></button><button class="sys-btn icon-only-btn" title="件数更新" onclick="collectSearchResults()"><span class="material-icons">refresh</span></button></div>
   <div class="search-options"><label><input id="search-regex" type="checkbox"> 正規</label><label><input id="search-all-chapters" type="checkbox"> 全話</label></div>
 </div>
-<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><span id="account-badge" style="padding:0 8px;font-size:12px;color:#666;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;height:28px;display:flex;align-items:center;gap:6px;"></span><button onclick="logout()" style="background:var(--input-bg);color:var(--text);"><span class="material-icons">logout</span> ログアウト</button><button onclick="showPreview()"><span class="material-icons">visibility</span></button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
+<footer><div id="quick-buttons" class="btn-group"></div><div class="btn-group"><button onclick="showPreview()"><span class="material-icons">visibility</span></button><button onclick="toggleSearchPanel()"><span class="material-icons">find_replace</span></button><button onclick="togglePanel('memo-panel')"><span class="material-icons">description</span></button><button onclick="togglePanel('ai-panel')"><span class="material-icons">smart_toy</span></button><button onclick="togglePanel('menu-panel')" style="border-right:none;"><span class="material-icons">menu</span></button></div></footer>
 
 <div id="tag-editor-modal" class="modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;" onclick="if(event.target === this) closeTagEditor();">
     <div class="modal-content" style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:20px; max-width:400px; max-height:80vh; overflow:auto; box-shadow:0 4px 20px rgba(0,0,0,0.3);">

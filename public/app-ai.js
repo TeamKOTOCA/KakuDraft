@@ -24,7 +24,7 @@ async function getProviderKey(provider) {
 
 // === AI Model & Provider ===
 function switchAITab(tab) { state.aiTab = tab; refreshUI(); save(); }
-function openAISettings() { togglePanel('menu-panel'); switchMenuTab('ai'); }
+function openAISettings() { togglePanel('menu-panel'); switchMenuTab('settings'); }
 
 async function onAIProviderChange() {
     const provider = document.getElementById('ai-provider').value;
