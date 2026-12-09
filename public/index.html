@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Sawarabi+Mincho&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./app.css">
+    <link rel="stylesheet" href="./app.css?v=2">
     <link href="https://fonts.googleapis.com/css2?family=Haptic:wght@400;700&family=Kaisei+Opti:wght@400;700&family=Kokoro:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body data-theme="light">
@@ -54,18 +54,36 @@
             </div>
 
             <div class="menu-tab-panel" id="menu-tab-chapters" style="display:none;">
-                <h4>話の管理 <span class="material-icons" style="cursor:pointer;" onclick="addChapter()">add</span></h4>
-                <div class="config-input-group"><input id="new-folder-name" placeholder="新規タグ"><button onclick="addFolder()" style="border:1px solid var(--border);">+</button></div>
-                <div class="config-input-group"><select id="folder-filter" onchange="changeFolderFilter(this.value)" style="flex:1; border:1px solid var(--border); background:var(--input-bg); color:var(--text);"></select><button onclick="renameCurrentFolder()" style="border:1px solid var(--border);">タグ名変更</button></div>
+                <h4>話の管理 <button onclick="addChapter()" style="font-size:11px;padding:0 6px;">＋新規</button></h4>
+                
+                <h4>タグ・フォルダ</h4>
+                <div style="display:flex; gap:6px; margin-bottom:10px;">
+                    <input id="new-folder-name" placeholder="新規タグ名" style="flex:1;">
+                    <button onclick="addFolder()" class="sys-btn" style="width:auto;">追加</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-bottom:16px;">
+                    <select id="folder-filter" onchange="changeFolderFilter(this.value)" style="flex:1;"></select>
+                    <button onclick="renameCurrentFolder()" class="sys-btn" style="width:auto;">タグ名変更</button>
+                </div>
+                
+                <h4>話一覧</h4>
                 <div id="chapter-list" class="chapter-list"></div>
-                <div style="display:flex; gap:5px; margin-bottom:10px;"><button class="sys-btn" onclick="splitChapter()">分割</button><button class="sys-btn" onclick="mergeChapter()">統合</button></div>
+                
+                <div style="margin-top:14px; display:flex; gap:6px;">
+                    <button onclick="splitChapter()" class="sys-btn" style="flex:1;"><span class="material-icons" style="font-size:18px;">content_cut</span> 分割</button>
+                    <button onclick="mergeChapter()" class="sys-btn" style="flex:1;"><span class="material-icons" style="font-size:18px;">content_paste</span> 統合</button>
+                </div>
+                
                 <h4>ダウンロード</h4>
-                <button class="sys-btn" onclick="toggleSelectAllDownloadTargets()">すべて選択 / 解除</button>
+                <button onclick="toggleSelectAllDownloadTargets()" class="sys-btn" style="width:100%; margin-bottom:4px;"><span class="material-icons" style="font-size:16px;">check_circle</span> すべて選択 / 解除</button>
                 <div id="download-target-list" class="config-list"></div>
-                <button class="sys-btn" onclick="downloadSelectedZip()"><span class="material-icons" style="font-size:19px;">folder_zip</span> ZIPダウンロード</button>
-                <button class="sys-btn" onclick="downloadSelectedMergedTxt()"><span class="material-icons" style="font-size:19px;">description</span> 結合TXTダウンロード</button>
-                <label style="font-size:11px; font-weight:bold;">履歴</label>
-                <button class="sys-btn" onclick="takeBodySnapshot()">現在を保存</button>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <button onclick="downloadSelectedZip()" class="sys-btn" style="flex:1;"><span class="material-icons" style="font-size:16px;">folder_zip</span> ZIP</button>
+                    <button onclick="downloadSelectedMergedTxt()" class="sys-btn" style="flex:1;"><span class="material-icons" style="font-size:16px;">description</span> 結合TXT</button>
+                </div>
+                
+                <h4>履歴・スナップショット</h4>
+                <button onclick="takeBodySnapshot()" class="sys-btn" style="width:100%; margin-bottom:4px;"><span class="material-icons" style="font-size:16px;">save</span> 現在を保存</button>
                 <div id="snapshot-list" class="config-list"></div>
             </div>
 

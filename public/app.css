@@ -227,6 +227,76 @@ footer button .material-icons,
   .side-panel.open { width: min(100vw, 360px); }
 }
 
+/* === 話管理タブ用スタイル === */
+.chapter-list {
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    min-height: 80px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+.chapter-item {
+    padding: 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+.chapter-item:hover {
+    background: #f5f5f5;
+}
+.chapter-item.active {
+    background: var(--bg);
+    font-weight: bold;
+    border-left: 3px solid var(--text);
+}
+.chapter-item > div:first-child {
+    min-width: 0;
+    flex: 1;
+}
+.chapter-item > div:first-child button {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: transparent;
+    border: none;
+    text-align: left;
+    padding: 0;
+    color: var(--text);
+    font-size: 13px;
+}
+.chapter-item button {
+    flex-shrink: 0;
+}
+.chapter-tag-list {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.chapter-tag-badge {
+    display: inline-block;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.config-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
 /* === Markdown プレビュー === */
 .markdown-preview {
     border-top: 1px solid var(--border);
